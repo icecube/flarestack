@@ -88,6 +88,11 @@ class MultiProcessor:
 
         mpmh = generate_dynamic_mh_class(mh_dict)
 
+        try:
+            save_dataset = mh_dict["save_dataset"]
+        except KeyError:
+            save_dataset = False
+
         n_tasks = kwargs["n_tasks"]
 
         while True:
@@ -97,7 +102,7 @@ class MultiProcessor:
 
             (scale, seed) = item
 
-            full_dataset = self.mh.prepare_dataset(scale, seed)
+            full_dataset = self.mh.prepare_dataset(scale, seed, save_data=save_dataset)
 
             mpmh.run_single(full_dataset, scale, seed)
             with n_tasks.get_lock():
@@ -109,9 +114,21 @@ class MultiProcessor:
 
         self.scales = scale_range
 
-        for scale in scale_range:
-            for _ in range(n_trials):
-                self.add_to_queue((scale, int(random.random() * 10**8)))
+        try:
+            fix_seed_dataset = self.mh_dict["fix_seed_dataset"]
+        except KeyError:
+            fix_seed_dataset = False
+
+        if fix_seed_dataset:
+            for n_trial in range(n_trials * len(scale_range[scale_range == 0.0])):
+                self.add_to_queue((0.0, n_trial))
+            for scale in scale_range[scale_range > 0.0]:
+                for n_trial in range(n_trials):
+                    self.add_to_queue((scale, n_trial))
+        else:
+            for scale in scale_range:
+                for _ in range(n_trials):
+                    self.add_to_queue((scale, int(random.random() * 10**8)))
 
         n_tasks = len(scale_range) * n_trials
         with self.n_tasks.get_lock():

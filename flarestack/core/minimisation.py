@@ -14,6 +14,8 @@ import numpy as np
 import scipy.optimize
 from matplotlib.colors import ListedColormap, Normalize
 
+from astropy.table import vstack
+
 from flarestack.core.angular_error_modifier import BaseAngularErrorModifier
 from flarestack.core.injector import read_injector_dict
 from flarestack.core.llh import LLH, generate_dynamic_flare_class, read_llh_dict
@@ -24,6 +26,7 @@ from flarestack.shared import (
     name_pickle_output_dir,
     plot_output_dir,
     scale_shortener,
+    storage_dir,
 )
 from flarestack.utils.asimov_estimator import estimate_discovery_potential
 from flarestack.utils.catalogue_loader import calculate_source_weights, load_catalogue
@@ -805,17 +808,26 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
 
         return weights_matrix
 
-    def prepare_dataset(self, scale=1.0, seed=None):
+    def prepare_dataset(self, scale=1.0, seed=None, save_data=False):
         if seed is None:
             seed = int(random.random() * 10**8)
         np.random.seed(seed)
 
         full_dataset = dict()
+        partial_dataset = dict() # to save first/last events
 
         for name in self.seasons.keys():
             full_dataset[name] = self.get_injector(name).create_dataset(
                 scale, self.get_angular_error_modifier(name)
             )
+            partial_dataset[name] = vstack([full_dataset[name][0][:10], full_dataset[name][0][-10:]])
+
+        if save_data:
+            write_dir = os.path.join(storage_dir, 'datasets', self.name, scale_shortener(scale))
+            os.makedirs(write_dir, exist_ok=True)
+
+            filename_dataset = os.path.join(write_dir, f"dataset_{seed}.npy")
+            np.save(filename_dataset, partial_dataset)
 
         return full_dataset
 
