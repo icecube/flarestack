@@ -550,7 +550,9 @@ class ResultsHandler(object):
                         f"Fraction of overfluctuations is {frac=}, skipping plot for {scale=}"
                     )
         if len(np.where(np.array(y) < 0.95)[0]) < 2:
-            logger.error("Not enough points with overfluctuations under 95%, lower injection scale!")
+            logger.error(
+                "Not enough points with overfluctuations under 95%, lower injection scale!"
+            )
             # raise OverfluctuationError(
             #     "Not enough points with overfluctuations under 95%, lower injection scale!"
             # )
@@ -641,7 +643,9 @@ class ResultsHandler(object):
         plt.close()
 
         if len(np.where(np.array(y) < 0.95)[0]) < 2:
-            logger.error("Not enough points with overfluctuations under 95%, lower injection scale!")
+            logger.error(
+                "Not enough points with overfluctuations under 95%, lower injection scale!"
+            )
             # raise OverfluctuationError(
             #     "Not enough points with overfluctuations under 95%, lower injection scale!"
             # )
@@ -955,7 +959,7 @@ class ResultsHandler(object):
         base_x = [k_to_flux(float(j)) for j in raw_x]
         base_x_label = r"$\Phi_{1GeV}$ (GeV$^{-1}$ cm$^{-2}$)"
 
-        (_p0, _bounds, names) = self.param_info
+        _p0, _bounds, names = self.param_info
 
         for i, param in enumerate(names):
             try:
