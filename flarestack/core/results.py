@@ -544,9 +544,13 @@ class ResultsHandler(object):
 
                 # another way to estimate the error on the overfluctuation fractions
                 ts_mean_fluc = np.mean(ts_array) / np.sqrt(len(ts_array))
-                frac_ul = float(len(ts_array[ts_array + ts_mean_fluc > ts_val])) / (float(len(ts_array)))
-                frac_ll = float(len(ts_array[ts_array - ts_mean_fluc > ts_val])) / (float(len(ts_array)))
-                yerr_ts_jitter.append(np.max([(frac_ul-frac_ll)/2., 1e-5]))
+                frac_ul = float(len(ts_array[ts_array + ts_mean_fluc > ts_val])) / (
+                    float(len(ts_array))
+                )
+                frac_ll = float(len(ts_array[ts_array - ts_mean_fluc > ts_val])) / (
+                    float(len(ts_array))
+                )
+                yerr_ts_jitter.append(np.max([(frac_ul - frac_ll) / 2.0, 1e-5]))
 
                 if frac != 0.0:
                     logger.info(f"Making plot for {scale=}, {frac=}")
@@ -959,7 +963,7 @@ class ResultsHandler(object):
         base_x = [k_to_flux(float(j)) for j in raw_x]
         base_x_label = r"$\Phi_{1GeV}$ (GeV$^{-1}$ cm$^{-2}$)"
 
-        (_p0, _bounds, names) = self.param_info
+        _p0, _bounds, names = self.param_info
 
         for i, param in enumerate(names):
             try:
