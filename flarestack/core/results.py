@@ -550,12 +550,9 @@ class ResultsHandler(object):
                         f"Fraction of overfluctuations is {frac=}, skipping plot for {scale=}"
                     )
         if len(np.where(np.array(y) < 0.95)[0]) < 2:
-            logger.error(
+            raise OverfluctuationError(
                 "Not enough points with overfluctuations under 95%, lower injection scale!"
             )
-            # raise OverfluctuationError(
-            #     "Not enough points with overfluctuations under 95%, lower injection scale!"
-            # )
 
         x = np.array(x_acc)
         self.overfluctuations[ts_val] = x, y, yerr
@@ -643,12 +640,9 @@ class ResultsHandler(object):
         plt.close()
 
         if len(np.where(np.array(y) < 0.95)[0]) < 2:
-            logger.error(
+            raise OverfluctuationError(
                 "Not enough points with overfluctuations under 95%, lower injection scale!"
             )
-            # raise OverfluctuationError(
-            #     "Not enough points with overfluctuations under 95%, lower injection scale!"
-            # )
 
         fit_err = np.array([fit - lower, upper - fit]).T[0]
 
