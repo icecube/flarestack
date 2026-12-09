@@ -591,6 +591,55 @@ class TableInjector(MCInjector):
         return slice(*np.searchsorted(self._mc["trueDec"], [min_dec, max_dec]))
 
 
+@MCInjector.register_subclass("scrambled_data_injector")
+class ScrambledDataInjector(TableInjector):
+    """Injector class that creates pseudo-dataset
+    with scrambled data as background.
+    """
+
+    def make_scrambled_data_bkg(self) -> tuple[Table, int]:
+        """Get experimental data for given dataset's season
+        and scramble them in RA and (arrival) time.
+        No events are excluded in this case (n_excluded = 0).
+        Return scrambled data and n_excluded to match
+        season's simulate_background().
+        """
+        self.season.use_data_for_trials()
+        scrambled_dataset = self.season.pseudo_background()
+        if self.season._subselection_fraction is not None:
+            scrambled_dataset = np.random.choice(
+                scrambled_dataset,
+                int(len(scrambled_dataset) * self.season._subselection_fraction),
+            )
+        return scrambled_dataset, 0
+
+    def create_dataset(
+        self, scale: float, angular_error_modifier=None
+    ) -> tuple[Table, int]:
+        """
+        Overwrite BaseInjector's create_dataset()
+        to return pseudo-dataset with
+        scrambled data background.
+        """
+
+        bkg_ev, n_excluded = self.make_scrambled_data_bkg()
+
+        if scale > 0.0:
+            sig_ev = self.inject_signal(scale)
+        else:
+            sig_ev = []
+
+        if len(sig_ev) > 0:
+            simulated_data = vstack((bkg_ev, sig_ev))
+        else:
+            simulated_data = bkg_ev
+
+        if angular_error_modifier is not None:
+            simulated_data = angular_error_modifier.pull_correct_static(simulated_data)
+
+        return simulated_data, n_excluded
+
+
 @MCInjector.register_subclass("effective_area_injector")
 class EffectiveAreaInjector(BaseInjector):
     """Class for injecting signal events by relying on effective areas rather
