@@ -25,29 +25,13 @@ classifiers = [
 
 [tool.poetry.dependencies]
 python = ">=3.9, <4.0"
-astropy = ">=5.1,<7.0"
-coveralls = ">=3.3.1,<5.0.0"
+astropy = ">=5.1"
 healpy = "^1.16.1"
 jupyter = "^1.0.0"
 matplotlib = "^3.5.2"
 numexpr = "^2.8.3"
-numpy = "^1.23.1"
-scipy = "^1.13.1"
-urllib3 = "2.4.0"
-
-[tool.poetry.group.dev]
-optional = true
-
-[tool.poetry.group.dev.dependencies]
-black = "^25.1.0"
-mypy = "^1.5.1"
-Sphinx = "^5.1.1"
-sphinx-rtd-theme = ">=1,<3"
-myst-parser = "^0.18.0"
-nbsphinx = ">=0.8.9,<0.10.0"
-myst-nb = ">=0.16,<0.18"
-isort = "^6.0.0"
-pre-commit = "^4.1.0"
+numpy = ">=2,<3"
+scipy = "^1.13"
 
 [tool.isort]
 profile = "black"
@@ -55,3 +39,47 @@ profile = "black"
 [build-system]
 requires = ["poetry-core>=1.2.0"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.pixi.workspace]
+channels = ['conda-forge']
+platforms = ['osx-arm64', 'linux-64']
+
+[tool.pixi.dependencies]
+photospline = ">=2,<3"
+astropy = "*"
+healpy = "*"
+jupyter = "*"
+matplotlib = "*"
+numexpr = "*"
+numpy = "*"
+scipy = "*"
+
+[tool.pixi.pypi-dependencies]
+flarestack = { path = ".", editable = true }
+
+[tool.pixi.feature.py-legacy.dependencies]
+python = "~=3.11"
+
+[tool.pixi.feature.test.dependencies]
+black = "=25.1.0"
+mypy = "~=1.5"
+coveralls = ">=3.3.1,<5.0.0"
+
+[tool.pixi.feature.docs.dependencies]
+Sphinx = ">=5.1.1"
+sphinx-rtd-theme = ">=1,<3"
+myst-parser = ">=0.18.0,<0.19.0"
+nbsphinx = ">=0.8.9,<0.10.0"
+myst-nb = ">=0.16,<0.18"
+
+[tool.pixi.feature.lint.dependencies]
+isort = ">6.0.0"
+pre-commit = ">4.1.0"
+
+[tool.pixi.environments]
+dev-legacy = { features = ["py-legacy", "test"] }
+dev = { features = ["test"] }
+lint = { features = ["lint"] }
+docs = { features = ["docs"] }
+
+[tool.pixi.tasks]

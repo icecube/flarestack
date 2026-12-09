@@ -35,7 +35,7 @@ jobs:
 
       # Set up the python versions and install conda dependencies
       - name: Install conda dependencies
-        uses: conda-incubator/setup-miniconda@v2
+        uses: conda-incubator/setup-miniconda@v4
         with:
           miniconda-version: "latest"
           python-version: ${{ matrix.python-version }}
