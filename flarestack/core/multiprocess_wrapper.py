@@ -95,7 +95,7 @@ class MultiProcessor:
             if item is None:
                 break
 
-            (scale, seed) = item
+            scale, seed = item
 
             full_dataset = self.mh.prepare_dataset(scale, seed)
 
