@@ -4,11 +4,12 @@ import os
 import pickle as Pickle
 import random
 import resource
-from sys import stdout
+from typing import TYPE_CHECKING
 
 import matplotlib as mpl
 import matplotlib.cm as cm
 import matplotlib.pyplot as plt
+import numexpr
 import numpy as np
 import scipy.optimize
 from matplotlib.colors import ListedColormap, Normalize
@@ -25,7 +26,10 @@ from flarestack.shared import (
     scale_shortener,
 )
 from flarestack.utils.asimov_estimator import estimate_discovery_potential
-from flarestack.utils.catalogue_loader import calculate_source_weight, load_catalogue
+from flarestack.utils.catalogue_loader import calculate_source_weights, load_catalogue
+
+if TYPE_CHECKING:
+    from flarestack.data import Season
 
 logger = logging.getLogger(__name__)
 
@@ -210,6 +214,26 @@ class MinimisationHandler(object):
             self.floor_name = self.llh_dict["floor_name"]
         except KeyError:
             self.floor_name = "static_floor"
+
+        # run trials for a fixed gamma, by default trials run with gamma fitted
+        self.fix_gamma = mh_dict.get("fix_gamma", False)
+        if self.fix_gamma:
+            assert (
+                "gamma" in self.llh_dict["llh_energy_pdf"].keys()
+            ), "Running trials with fixed gamma but no gamma passed in the llh energy pdf"
+            self.llh_gamma = self.llh_dict["llh_energy_pdf"]["gamma"]
+
+        # check if SoB spline dict is same in the llh & inj dicts
+        if (
+            "sob_dict" in self.inj_dict
+            and "sob_dict" in self.llh_dict
+            and self.llh_dict["sob_dict"] != self.inj_dict["sob_dict"]
+        ):
+            logger.warning(
+                "Passed 'sob_dict' aren't the same for injector and llh: "
+                + f"inj = {self.inj_dict['sob_dict']}, llh = {self.llh_dict['sob_dict']}"
+                + " Proceed with caution!"
+            )
 
         p0, bounds, names = self.return_parameter_info(mh_dict)
 
@@ -476,8 +500,8 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
     def run_trial(self, full_dataset):
         raw_f = self.trial_function(full_dataset)
 
-        def llh_f(scale):
-            return -np.sum(raw_f(scale))
+        def llh_f(params):
+            return -np.sum(raw_f(params))
 
         if self.brute:
             brute_range = [(max(x, -30), min(y, 30)) for (x, y) in self.bounds]
@@ -490,7 +514,6 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
 
         res = scipy.optimize.minimize(llh_f, start_seed, bounds=self.bounds)
 
-        vals = res.x
         flag = res.status
         # If the minimiser does not converge, try different strategy
         if flag == 1:
@@ -512,10 +535,14 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
                         f"No success with differential evolution either: {res.message}"
                     )
                 logger.debug(f"success! {res.message}")
+                vals = res.x
 
             else:
                 # for less than 40 parameters try with brute force grid evaluation
                 vals = scipy.optimize.brute(llh_f, ranges=self.bounds, finish=None)
+
+        else:
+            vals = res.x
 
         best_llh = raw_f(vals)
 
@@ -553,6 +580,103 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
 
         return res_dict
 
+    def run_trial_fixed_gamma(self, full_dataset):
+        """Same as run_trial method but change
+        the llh func to fix gamma param in the minimizer.
+        """
+
+        raw_f = self.trial_function(full_dataset)
+
+        def llh_f(ns, g):
+            params = [ns, g]
+            return -np.sum(raw_f(params))
+
+        if self.brute:
+            brute_range = [(max(x, -30), min(y, 30)) for (x, y) in self.bounds[:-1]]
+
+            start_seed = scipy.optimize.brute(
+                llh_f, ranges=brute_range, args=(self.llh_gamma,), finish=None, Ns=40
+            )
+        else:
+            start_seed = np.array(self.p0[:-1])
+
+        res = scipy.optimize.minimize(
+            llh_f, start_seed, args=(self.llh_gamma,), bounds=self.bounds[:-1]
+        )
+
+        flag = res.status
+        # If the minimiser does not converge, try different strategy
+        if flag == 1:
+            Nparam = len(self.bounds[:-1])
+
+            if Nparam > 40:
+                # brute force with more than 40 parameters is unfeasible
+                # try differential evolution
+                logger.warning(
+                    f"Minimize failed with {Nparam} parameters. Can not brute force!"
+                    f"Trying with differential evolution"
+                )
+                res = scipy.optimize.differential_evolution(
+                    llh_f, bounds=self.bounds[:-1], args=(self.llh_gamma,), polish=True
+                )
+
+                if not res.success:
+                    raise ValueError(
+                        f"No success with differential evolution either: {res.message}"
+                    )
+                logger.debug(f"success! {res.message}")
+                best_ns = res.x
+                vals = [best_ns, self.llh_gamma]
+
+            else:
+                # for less than 40 parameters try with brute force grid evaluation
+                best_ns = scipy.optimize.brute(
+                    llh_f, ranges=self.bounds[:-1], args=(self.llh_gamma,), finish=None
+                )
+                vals = [best_ns, self.llh_gamma]
+
+        else:
+            best_ns = res.x
+            vals = [best_ns, self.llh_gamma]
+
+        best_llh = raw_f(vals)
+
+        if np.logical_and(not best_ns > 0.0, self.negative_n_s):
+            bounds = self.bounds[:-1]
+            bounds = [(-1000.0, -0.0) for _ in range(len(bounds))]
+            start_seed = self.p0[:-1]
+            start_seed = [-1 for _ in range(len(start_seed))]
+
+            new_res = scipy.optimize.minimize(
+                llh_f, start_seed, args=(self.llh_gamma,), bounds=bounds
+            )
+
+            if new_res.status == 0:
+                res = new_res
+
+            vals = [res.x]
+            best_llh = res.fun
+
+        ts = np.sum(best_llh)
+
+        if ts == -0.0:
+            ts = 0.0
+
+        parameters = dict()
+
+        for i, val in enumerate(vals):
+            parameters[self.param_names[i]] = val
+
+        res_dict = {
+            "res": res,
+            "Parameters": parameters,
+            "TS": ts,
+            "Flag": flag,
+            "f": llh_f,
+        }
+
+        return res_dict
+
     def run_single(self, full_dataset, scale, seed):
         param_vals = {}
         for key in self.param_names:
@@ -560,7 +684,10 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
         ts_vals = []
         flags = []
 
-        res_dict = self.run_trial(full_dataset)
+        if self.fix_gamma:
+            res_dict = self.run_trial_fixed_gamma(full_dataset)
+        else:
+            res_dict = self.run_trial(full_dataset)
 
         for key, val in res_dict["Parameters"].items():
             param_vals[key].append(val)
@@ -645,36 +772,21 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
         self.dump_results(results, scale, seed)
         self.dump_injection_values(scale)
 
-    def make_season_weight(self, params, season):
+    def make_season_weight(self, params, season: "Season"):
         src = self.sources
 
-        weight_scale = calculate_source_weight(src)
-
-        # dist_weight = src["distance_mpc"] ** -2
-        # base_weight = src["base_weight"]
+        source_weights = calculate_source_weights(src)
+        source_weights /= source_weights.sum()
 
         llh = self.get_likelihood(season.season_name)
-        acc = []
 
-        time_weights = []
-        source_weights = []
+        time_weights = np.array(
+            [llh.sig_time_pdf.effective_injection_time(source) for source in src]
+        )
 
-        for source in src:
-            time_weights.append(llh.sig_time_pdf.effective_injection_time(source))
-            acc.append(llh.acceptance(source, params))
-            source_weights.append(calculate_source_weight(source) / weight_scale)
+        acc = llh.acceptance(src, params)
 
-        time_weights = np.array(time_weights)
-        source_weights = np.array(source_weights)
-
-        acc = np.array(acc).T[0]
-
-        w = acc * time_weights
-        w *= source_weights
-
-        w = w[:, np.newaxis]
-
-        return w
+        return numexpr.evaluate("acc * time_weights * source_weights")[:, None]
 
     def make_weight_matrix(self, params):
         # Creates a matrix fixing the fraction of the total signal that
@@ -712,9 +824,12 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
         n_all = dict()
 
         for name in self.seasons:
-            dataset = full_dataset[name]
+            dataset, n_excluded = full_dataset[name]
             llh_f = self.get_likelihood(name).create_llh_function(
-                dataset, self.get_angular_error_modifier(name), self.make_season_weight
+                dataset,
+                n_excluded,
+                self.get_angular_error_modifier(name),
+                self.make_season_weight,
             )
             llh_functions[name] = llh_f
             n_all[name] = len(dataset)
@@ -812,10 +927,23 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
         # calculate upper bound for scan
         if ("n_s" in param_name) and adjust_bound:
             logger.debug("adjusting bound")
-            best[i] = bound[1]
-            while g(best) > (min_llh + upper_bound_level**2):
-                best[i] *= factor
-            ur = min(bound[1], max(best[i], 0))
+            if bound[1] is None:
+                ur = scipy.optimize.fmin_l_bfgs_b(
+                    lambda x: np.abs(
+                        g([*best[:i], x[0], *best[i + 1 :]])
+                        - (min_llh + upper_bound_level**2)
+                    ),
+                    x0=best[i] / factor,
+                    bounds=[(best[i], None)],
+                    approx_grad=True,
+                    disp=False,
+                    factr=1e12,
+                )[0][0]
+            else:
+                best[i] = bound[1]
+                while g(best) > (min_llh + upper_bound_level**2):
+                    best[i] *= factor
+                ur = min(bound[1], max(best[i], 0))
         else:
             ur = bound[1]
 
@@ -1107,7 +1235,7 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
                 ns_names, ns_bounds, upper_ranges
             ):
                 xlabel = r"Spectral Index ($\gamma$)"
-                ylabel = "n$_{\mathrm{signal}}$" if ns_name == "n_s" else ns_name
+                ylabel = r"n$_{\mathrm{signal}}$" if ns_name == "n_s" else ns_name
 
                 use_bound = [ns_bound[0], upper_range]
 
@@ -1153,7 +1281,7 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
             for season in self.seasons:
                 # Generate a scrambled dataset, and save it to the datasets
                 # dictionary. Loads the llh for the season.
-                data = full_dataset[season]
+                data, n_excluded = full_dataset[season]
                 llh = self.get_likelihood(season)
 
                 mask = llh.select_spatially_coincident_data(data, [source])
@@ -1240,7 +1368,7 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
 
     @staticmethod
     def return_parameter_info(mh_dict):
-        params = [[1.0], [(0, 1000.0)], ["n_s"]]
+        params = [[1.0], [(0, None)], ["n_s"]]
 
         params = [
             params[i] + x for i, x in enumerate(LLH.get_parameters(mh_dict["llh_dict"]))
@@ -1312,9 +1440,12 @@ class FitWeightMinimisationHandler(FixedWeightMinimisationHandler):
         n_all = dict()
 
         for name in self.seasons:
-            dataset = full_dataset[name]
+            dataset, n_excluded = full_dataset[name]
             llh_f = self.get_likelihood(name).create_llh_function(
-                dataset, self.get_angular_error_modifier(name), self.make_season_weight
+                dataset,
+                n_excluded,
+                self.get_angular_error_modifier(name),
+                self.make_season_weight,
             )
             llh_functions[name] = llh_f
             n_all[name] = len(dataset)
@@ -1555,7 +1686,8 @@ class FlareMinimisationHandler(FixedWeightMinimisationHandler):
             # Generate a scrambled dataset, and save it to the datasets
             # dictionary. Loads the llh for the season.
 
-            data = full_dataset[name]
+            data, n_excluded = full_dataset[name]
+            assert n_excluded == 0, "n_excluded should be 0 for time-dependent llh"
             llh = self.get_likelihood(name)
 
             livetime_calcs[name] = TimePDF.create(time_dict, season.get_time_pdf())
@@ -1599,7 +1731,7 @@ class FlareMinimisationHandler(FixedWeightMinimisationHandler):
 
                     new_entry["Significant Times"] = significant["time"]
 
-                    new_entry["N_all"] = len(data)
+                    new_entry["N_all"] = len(data) + n_excluded
 
                     datasets[source_name][name] = new_entry
 
@@ -1723,7 +1855,7 @@ class FlareMinimisationHandler(FixedWeightMinimisationHandler):
                                 np.greater(data["time"], t_end),
                             )
                         )
-                        for data in full_dataset.values()
+                        for data, n_excluded in full_dataset.values()
                     ]
                 )
 
@@ -1743,7 +1875,10 @@ class FlareMinimisationHandler(FixedWeightMinimisationHandler):
 
                     coincident_data = season_dict["Coincident Data"]
 
-                    data = full_dataset[name]
+                    data, n_excluded = full_dataset[name]
+                    assert (
+                        n_excluded == 0
+                    ), "n_excluded should be 0 for time-dependent llh"
 
                     n_season = np.sum(
                         ~np.logical_or(
