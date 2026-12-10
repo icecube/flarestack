@@ -15,7 +15,6 @@ from flarestack.analyses.agn_cores.shared_agncores import agn_subset_catalogue
 from flarestack.analyses.tde.shared_TDE import tde_catalogue_name
 from flarestack.core.minimisation import MinimisationHandler
 from flarestack.data.public import icecube_ps_3_year
-from flarestack.shared import storage_dir
 
 dataset = icecube_ps_3_year.get_seasons("IC86-2012")
 catalogue1 = tde_catalogue_name("jetted")
@@ -76,8 +75,12 @@ class TestIdenticalDataset(unittest.TestCase):
             _ = mh2.prepare_dataset(scale=0.0, seed=n_trial, save_data=True)
 
         # define dataset directories for the two MH instances
-        dataset_base_dir1 = os.path.join(storage_dir, "datasets", mh_dict1["name"])
-        dataset_base_dir2 = os.path.join(storage_dir, "datasets", mh_dict2["name"])
+        dataset_base_dir1 = os.path.join(mh1.pickle_output_dir).replace(
+            "storage/pickles", "storage/datasets"
+        )
+        dataset_base_dir2 = os.path.join(mh2.pickle_output_dir).replace(
+            "storage/pickles", "storage/datasets"
+        )
 
         logging.info(
             "File count for partial dataset (MH1): %s",
