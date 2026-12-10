@@ -1586,9 +1586,8 @@ class StdMatrixKDEEnabledLLH(StandardOverlappingLLH):
         coincident_data = data[coincident_nu_mask]
         coincident_sources = self.sources[coincident_source_mask]
 
-        season_weight = lambda x: weight_f([1.0, x], self.season)[
-            coincident_source_mask
-        ]
+        def season_weight(x):
+            return weight_f([1.0, x], self.season)[coincident_source_mask]
 
         SoB_energy_cache = self.create_SoB_energy_cache(coincident_data)
 
