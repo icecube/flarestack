@@ -1,5 +1,6 @@
-"""A standard time-integrated analysis is performed, using one year of
-IceCube data (IC86_1).
+"""
+The dumped partial datasets are checked if they are identical for fixed seeds.
+The datasets are dumped when save_data option is set True in the mh.prepare_data function.
 """
 
 import copy
@@ -13,9 +14,9 @@ import numpy as np
 from flarestack.analyses.agn_cores.shared_agncores import agn_subset_catalogue
 from flarestack.analyses.tde.shared_TDE import tde_catalogue_name
 from flarestack.core.minimisation import MinimisationHandler
-from flarestack.data.icecube import nt_v005_p04
+from flarestack.data.public import icecube_ps_3_year
 
-dataset = nt_v005_p04
+dataset = icecube_ps_3_year.get_seasons("IC86-2012")
 catalogue1 = tde_catalogue_name("jetted")
 catalogue2 = agn_subset_catalogue("radioloud", "radioselected", 100)
 
@@ -48,7 +49,7 @@ class TestIdenticalDataset(unittest.TestCase):
         # prepare two MH instances for different catalogues
         mh_dict1 = {
             "name": "tests/test_identical_dataset1",
-            "mh_name": "large_catalogue",
+            "mh_name": "fixed_weights",
             "inj_name": "scrambled_data_injector",
             "dataset": dataset,
             "catalogue": catalogue1,
@@ -98,7 +99,7 @@ class TestIdenticalDataset(unittest.TestCase):
             np.load(
                 os.path.join(dataset_base_dir1, "0/dataset_0.npy"), allow_pickle=True
             )
-            .item()["IC86_1-12"]
+            .item()["IC86-2012"]
             .keys()
         )
         for n_trial in range(N_trials):
@@ -108,7 +109,7 @@ class TestIdenticalDataset(unittest.TestCase):
                 [dataset_base_dir1, dataset_base_dir2]
             ):
                 file = os.path.join(dataset_dir, f"0/dataset_{n_trial}.npy")
-                data = np.load(file, allow_pickle=True).item()["IC86_1-12"]
+                data = np.load(file, allow_pickle=True).item()["IC86-2012"]
 
                 if n_case == 0:
                     ref_data = data.copy()
