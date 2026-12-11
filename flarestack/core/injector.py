@@ -162,7 +162,7 @@ class BaseInjector:
         return self.n_exp[self.n_exp["source_name"] == name]
 
     def get_expectation(self, source, scale):
-        return float(self.get_n_exp_single(source)["n_exp"]) * scale
+        return self.get_n_exp_single(source)["n_exp"][0] * scale
 
     def update_sources(self, sources):
         """Reuses an injector with new sources

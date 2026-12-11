@@ -803,7 +803,7 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
             w = self.make_season_weight(params, season)
 
             for j, ind_w in enumerate(w):
-                weights_matrix[i][j] = ind_w
+                weights_matrix[i][j] = np.squeeze(ind_w)
 
         return weights_matrix
 
