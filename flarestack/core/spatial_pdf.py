@@ -15,11 +15,6 @@ from flarestack.core.stats import king
 from flarestack.shared import bkg_spline_path
 from flarestack.utils.make_SoB_splines import SoB_splines
 
-try:
-    from photospline import SplineTable
-except ImportError:
-    SplineTable = None
-
 logger = logging.getLogger(__name__)
 
 
@@ -239,11 +234,13 @@ class NorthernTracksKDE(SignalSpatialPDF):
         )
         KDEfile = spatial_pdf_dict["spatial_pdf_data"]
 
-        if SplineTable is None:
+        try:
+            from photospline import SplineTable
+        except ImportError as exc:
             logger.error("Photospline is not installed, cannot use KDE spatial PDF")
             raise ImportError(
                 "Photospline is not installed, cannot use KDE spatial PDF"
-            )
+            ) from exc
 
         self.KDE_eval_gamma = None
         self.KDEspline = SplineTable(KDEfile)
@@ -535,11 +532,13 @@ class NorthernTracksKing(NorthernTracksKingBase):
                 spatial_pdf_dict[f"spatial_pdf_{label}"]
             )
 
-        if SplineTable is None:
+        try:
+            from photospline import SplineTable
+        except ImportError as exc:
             logger.error("Photospline is not installed, cannot use King spatial PDF")
             raise ImportError(
                 "Photospline is not installed, cannot use King spatial PDF"
-            )
+            ) from exc
 
         self._shape_spline = SplineTable(spatial_pdf_dict["spatial_pdf_shape"])
         self._scale_spline = SplineTable(spatial_pdf_dict["spatial_pdf_scale"])

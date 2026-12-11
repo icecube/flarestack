@@ -1,4 +1,3 @@
-import matplotlib.cm as cm
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -27,7 +26,7 @@ bkg = 1.0 / (2 * w) ** 2
 
 z = s / bkg
 
-cmap = cm.get_cmap("jet")
+cmap = plt.get_cmap("jet")
 
 plt.figure()
 
