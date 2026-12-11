@@ -142,7 +142,7 @@ class BaseInjector:
     def calculate_n_exp(self):
         all_n_exp = np.empty(
             (len(self.sources), 1),
-            dtype=np.dtype([("source_name", "a30"), ("n_exp", float)]),
+            dtype=np.dtype([("source_name", "S30"), ("n_exp", float)]),
         )
 
         for i, source in enumerate(self.sources):
