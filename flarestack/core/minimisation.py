@@ -951,7 +951,6 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
                     x0=best[i] / factor,
                     bounds=[(best[i], None)],
                     approx_grad=True,
-                    disp=False,
                     factr=1e12,
                 )[0][0]
             else:
