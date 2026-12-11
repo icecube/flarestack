@@ -71,6 +71,9 @@ flarestack = { path = ".", editable = true }
 [tool.pixi.feature.py-legacy.dependencies]
 python = "~=3.11"
 
+[tool.pixi.feature.py-current.dependencies]
+python = ">=3.15"
+
 [tool.pixi.feature.test.dependencies]
 pytest = "*"
 pytest-cov = "*"
@@ -94,7 +97,7 @@ pre-commit = ">4.1.0"
 
 [tool.pixi.environments]
 dev-legacy = { features = ["py-legacy", "test"] }
-dev = { features = ["test"] }
+dev = { features = ["py-current", "test"] }
 lint = { features = ["lint"] }
 docs = { features = ["docs"] }
 
