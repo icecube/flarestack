@@ -45,6 +45,7 @@ class ResultsHandler(object):
         do_disc=True,
         bias_error="std",
         sigma_thresholds=[3.0, 5.0],
+        keep_each_pickle=False,
     ):
         self.sources = load_catalogue(rh_dict["catalogue"])
 
@@ -114,7 +115,7 @@ class ResultsHandler(object):
 
         # Load and merge the trial results
         try:
-            self.merge_pickle_data()
+            self.merge_pickle_data(keep_each_pickle)
         except FileNotFoundError:
             logger.warning(f"No files found at {self.pickle_output_dir}")
 
@@ -316,7 +317,7 @@ class ResultsHandler(object):
 
         return inj_values
 
-    def merge_pickle_data(self):
+    def merge_pickle_data(self, keep_each_pickle=False):
         all_sub_dirs = [
             x
             for x in os.listdir(self.pickle_output_dir)
@@ -351,7 +352,8 @@ class ResultsHandler(object):
                 except (EOFError, IsADirectoryError):
                     logger.warning("Failed loading: {0}".format(path))
                     continue
-                os.remove(path)
+                if not keep_each_pickle:
+                    os.remove(path)
 
                 if merged_data == {}:
                     merged_data = data
