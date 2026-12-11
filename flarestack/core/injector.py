@@ -142,7 +142,7 @@ class BaseInjector:
     def calculate_n_exp(self):
         all_n_exp = np.empty(
             (len(self.sources), 1),
-            dtype=np.dtype([("source_name", "a30"), ("n_exp", float)]),
+            dtype=np.dtype([("source_name", "S30"), ("n_exp", float)]),
         )
 
         for i, source in enumerate(self.sources):
@@ -162,7 +162,7 @@ class BaseInjector:
         return self.n_exp[self.n_exp["source_name"] == name]
 
     def get_expectation(self, source, scale):
-        return float(self.get_n_exp_single(source)["n_exp"]) * scale
+        return self.get_n_exp_single(source)["n_exp"][0] * scale
 
     def update_sources(self, sources):
         """Reuses an injector with new sources

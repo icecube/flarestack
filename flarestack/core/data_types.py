@@ -14,5 +14,5 @@ catalogue_dtype = [
     ("start_time_mjd", float),
     ("end_time_mjd", float),
     ("distance_mpc", float),
-    ("source_name", "a30"),
+    ("source_name", "S30"),
 ]

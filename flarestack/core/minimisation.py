@@ -803,7 +803,7 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
             w = self.make_season_weight(params, season)
 
             for j, ind_w in enumerate(w):
-                weights_matrix[i][j] = ind_w
+                weights_matrix[i][j] = np.squeeze(ind_w)
 
         return weights_matrix
 
@@ -951,7 +951,6 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
                     x0=best[i] / factor,
                     bounds=[(best[i], None)],
                     approx_grad=True,
-                    disp=False,
                     factr=1e12,
                 )[0][0]
             else:
@@ -1112,8 +1111,8 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
         mmax = np.max(scangrid_llh_values)
         mmin = np.min(scangrid_llh_values)
         break_ind = int(round(N / (1 + mmax / abs(mmin))))
-        top = cm.get_cmap("gray")
-        bottom = cm.get_cmap("jet_r", N)
+        top = plt.get_cmap("gray")
+        bottom = plt.get_cmap("jet_r", N)
         colorlist = np.empty((N, 4))
         colorlist[break_ind:] = bottom(np.linspace(0, 1, N - break_ind))
         colorlist[:break_ind] = top(np.linspace(1, 0, break_ind))
@@ -1341,7 +1340,7 @@ class FixedWeightMinimisationHandler(MinimisationHandler):
                         alpha=0.5,
                     )
 
-            cmap = cm.get_cmap("jet")
+            cmap = plt.get_cmap("jet")
             norm = mpl.colors.Normalize(vmin=min(logE), vmax=max(logE), clip=True)
             m = cm.ScalarMappable(norm=norm, cmap=cmap)
 

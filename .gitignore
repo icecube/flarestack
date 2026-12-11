@@ -2,3 +2,6 @@ flarestack.egg-info
 *.pyc
 docs/build
 scratch/
+# pixi environments
+.pixi/*
+!.pixi/config.toml

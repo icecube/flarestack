@@ -9,16 +9,13 @@ jobs:
   isort:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v3
-      - name: Install poetry
-        run: pipx install poetry
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+      - uses: prefix-dev/setup-pixi@v0.11.3
         with:
-          python-version: "3.11"
-      - name: Install dependencies
-        run: |
-          poetry install --with dev
+          pixi-version: v0.86.0
+          cache: true
+          environments: lint
       - name: Check code with isort
+        shell: pixi run -e lint bash -el {0}
         run: |
-          poetry run isort . -c
+          isort . -c

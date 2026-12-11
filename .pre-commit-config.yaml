@@ -8,13 +8,13 @@ repos:
     hooks:
     -   id: black
         name: black
-        entry: black
+        entry: pixi run -e lint black
         language: system
         types: [ python ]
 -   repo: local
     hooks:
       - id: isort
         name: isort (python)
-        entry: isort
+        entry: pixi run -e lint isort
         language: system
         types: [ python ]
