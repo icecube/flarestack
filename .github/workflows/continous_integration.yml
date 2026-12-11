@@ -44,17 +44,15 @@ jobs:
 
       # Runs a set of commands using the runners shell
       - name: Test the code
-        shell: pixi run -e ${{ matrix.environment }} bash -el {0}
         run: |
-          coverage run --concurrency=multiprocessing -m unittest discover tests/
-          coverage combine
-          coverage xml
+          pixi run -e ${{ matrix.environment }} coverage run --concurrency=multiprocessing -m unittest discover tests/
+          pixi run -e ${{ matrix.environment }} coverage combine
+          pixi run -e ${{ matrix.environment }} coverage xml
 
       - name: quick coverage report
-        shell: pixi run -e ${{ matrix.environment }} bash -el {0}
         run: |
           ls -la
-          coverage report --data-file .coverage
+          pixi run -e ${{ matrix.environment }} coverage report --data-file .coverage
 
       # - name: Run Coveralls
       #   if: ${{ success() }}
