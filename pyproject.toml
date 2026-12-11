@@ -35,6 +35,7 @@ scipy = "^1.13"
 
 [tool.isort]
 profile = "black"
+skip = [".pixi"]
 
 [tool.ruff]
 line-length = 88
