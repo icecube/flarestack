@@ -45,14 +45,7 @@ jobs:
       # Runs a set of commands using the runners shell
       - name: Test the code
         run: |
-          pixi run -e ${{ matrix.environment }} coverage run --concurrency=multiprocessing -m unittest discover tests/
-          pixi run -e ${{ matrix.environment }} coverage combine
-          pixi run -e ${{ matrix.environment }} coverage xml
-
-      - name: quick coverage report
-        run: |
-          ls -la
-          pixi run -e ${{ matrix.environment }} coverage report --data-file .coverage
+          pixi run -e ${{ matrix.environment }} test
 
       # - name: Run Coveralls
       #   if: ${{ success() }}
