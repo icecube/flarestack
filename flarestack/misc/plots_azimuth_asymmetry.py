@@ -231,7 +231,7 @@ def plot_ratio(seasons):
 
             X, Y = np.meshgrid(az_bin_center, sin_bin_center)
             cbar = ax.pcolormesh(
-                X, Y, hist_2d, vmin=0.5, vmax=1.5, cmap=cm.get_cmap("seismic")
+                X, Y, hist_2d, vmin=0.5, vmax=1.5, cmap=plt.get_cmap("seismic")
             )
             # ax.set_aspect('equal')
 
@@ -270,7 +270,7 @@ def plot_ratio(seasons):
 
             X, Y = np.meshgrid(azimuth_bins, sin_dec_bins)
             cbar = ax.pcolormesh(
-                X, Y, z.T, vmin=0.5, vmax=1.5, cmap=cm.get_cmap("seismic")
+                X, Y, z.T, vmin=0.5, vmax=1.5, cmap=plt.get_cmap("seismic")
             )
             # ax.set_aspect('equal')
 
