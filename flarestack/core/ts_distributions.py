@@ -254,7 +254,7 @@ def fit_background_ts(ts_array, ts_type):
         df = chi2._f.args[0]
         loc = 0.0
         scale = 1.0
-        threshold_err = float(chi2.sigma)
+        threshold_err = float(np.squeeze(chi2.sigma))
 
     else:
         raise Exception("ts_type " + str(ts_type) + " not recognised!")
